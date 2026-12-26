@@ -1,0 +1,9 @@
+# Security review notes
+
+The app uses environment-provided secrets, HTTP-only SameSite session cookies, CSRF checks for state-changing routes, password hashing, per-user scan ownership checks, private random-name uploads, decoded-format checks, an 8 MB request cap, and a 20-megapixel image cap. Debug is disabled in direct startup. Use HTTPS and `FLASK_COOKIE_SECURE=true` in deployment.
+
+The tested runtime uses Pillow 13.0.0; the dependency versions were not changed for this preparation. CVE-2026-137940 affects Pillow versions through 13.0.0, and the GitHub Advisory currently lists no patched version. The issue is integer divide/modulo in `PIL.ImageMath` on crafted mode-I TIFF input. The application does not use `ImageMath`. Its upload route accepts only JPEG/PNG content and rejects TIFF before the application proceeds to image verification, conversion, or inference. This makes the described ImageMath operation unreachable through the inspected application upload path, but Pillow remains affected and the dependency audit is not clean. Preserve the JPEG/PNG server-side restriction; reassess this finding if an upstream fix is listed or image processing code changes.
+
+The local Groq key remains only in `.env`, mode 0600, and is ignored by Git. A synthetic request succeeded. No key or API response text is recorded in this document. Rotate the key if its owner determines it was publicly exposed; this audit found no Git repository or publication evidence in the supplied project.
+
+Known deployment limits: Flask's development server is not production hosting; configure a production WSGI server, HTTPS, process supervision, rate limits, backup/retention policy, and a managed secret store before internet exposure. The legacy database and uploads in the working copy remain private and are ignored from Git.

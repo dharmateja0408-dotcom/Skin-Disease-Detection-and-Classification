@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | SkinDetect AI{% endblock %}
+{% block content %}
+<section class="hero">
+  <p class="eyebrow">Experimental image classification</p>
+  <h1>Skin lesion research assistant</h1>
+  <p class="hero-copy">Upload a dermoscopic JPEG or PNG to receive one of seven HAM10000 category predictions.</p>
+  <div class="notice"><strong>Not a diagnosis.</strong> This research model is not clinically validated and must not guide medical decisions. Consult a qualified clinician.</div>
+  <form id="uploadForm" class="upload-card">
+    <label class="upload-pick" for="imageInput"><i class="fa-regular fa-image"></i><span id="uploadLabel">Choose a JPEG or PNG image</span><small>Maximum 8 MB. Image is stored privately with your scan history.</small></label>
+    <input type="file" id="imageInput" name="image" accept="image/jpeg,image/png" required>
+    <button class="btn-primary" id="analyzeButton" type="submit">Analyze image</button>
+    <p class="form-error" id="uploadError" role="alert"></p>
+  </form>
+</section>
+<section id="resultSection" class="result-card" hidden aria-live="polite">
+  <img id="resultImage" alt="Uploaded scan">
+  <div><p class="eyebrow">Model output</p><h2 id="diseaseName"></h2><p id="confidenceText"></p><p class="muted">Softmax score is not a calibrated probability or medical risk estimate.</p></div>
+</section>
+<section class="history-section"><div class="section-heading"><div><p class="eyebrow">Your account</p><h2>Scan history</h2></div><span>{{ scans|length }} saved</span></div>
+  {% if scans %}<div class="scan-grid">{% for scan in scans %}
+    <article class="scan-card"><img src="{{ url_for('scan_image', scan_id=scan.id) }}" alt="Private scan image" loading="lazy"><div><strong>{{ scan.disease }}</strong><p>Softmax score: {{ '%.1f'|format(scan.confidence * 100) }}% · {{ scan.date.strftime('%Y-%m-%d %H:%M UTC') if scan.date else 'Date unavailable' }}</p>
+      <form method="post" action="{{ url_for('delete_scan', scan_id=scan.id) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">Delete image and record</button></form></div></article>
+  {% endfor %}</div>{% else %}<p class="muted">No scans saved yet.</p>{% endif %}
+</section>
+<section class="about-section"><h2>Supported categories</h2><p>akiec · bcc · bkl · df · mel · nv · vasc</p><p class="muted">The model was trained on dermoscopic HAM10000 images. Performance, calibration, and generalization have not been independently verified for this copy.</p>
+  <p class="storage-note">Uploaded images and scan records remain in this local app until you delete them. Chat text, if you use chat, is sent to Groq; images are not sent to the chat service.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const form = document.getElementById('uploadForm');
+  const input = document.getElementById('imageInput');
+  const label = document.getElementById('uploadLabel');
+  const error = document.getElementById('uploadError');
+  const button = document.getElementById('analyzeButton');
+  input.addEventListener('change', () => { label.textContent = input.files[0]?.name || 'Choose a JPEG or PNG image'; error.textContent = ''; });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault(); error.textContent = ''; button.disabled = true; button.textContent = 'Analyzing…';
+    try {
+      const response = await fetch('{{ url_for("predict") }}', { method: 'POST', headers: {'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content}, body: new FormData(form) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Analysis failed.');
+      document.getElementById('diseaseName').textContent = result.disease + ' (' + result.class_code + ')';
+      document.getElementById('confidenceText').textContent = 'Softmax score: ' + (result.confidence * 100).toFixed(1) + '%';
+      document.getElementById('resultImage').src = result.image_url;
+      document.getElementById('resultSection').hidden = false;
+      document.getElementById('resultSection').scrollIntoView({behavior: 'smooth', block: 'center'});
+      form.reset(); label.textContent = 'Choose a JPEG or PNG image';
+    } catch (err) { error.textContent = err.message; }
+    finally { button.disabled = false; button.textContent = 'Analyze image'; }
+  });
+})();
+</script>
+{% endblock %}

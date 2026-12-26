@@ -1,0 +1,10 @@
+# Use a Python 3.12 environment compatible with TensorFlow 2.13.1.
+python3.12 -m venv .venv312
+source .venv312/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+# Set a unique FLASK_SECRET_KEY; add GROQ_API_KEY only to enable chat.
+python app.py
+# Tests use disposable temporary databases and generated synthetic images.
+python -m pip install -r requirements-training.txt
+pytest -q

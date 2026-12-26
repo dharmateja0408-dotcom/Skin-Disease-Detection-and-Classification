@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Create account | SkinDetect AI{% endblock %}
+{% block content %}
+<section class="auth-container"><div class="auth-card">
+  <p class="eyebrow">Research prototype</p><h1>Create account</h1><p class="muted">Your password is stored as a one-way hash.</p>
+  <form action="{{ url_for('signup') }}" method="post" class="auth-form">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label>Username<input type="text" name="username" autocomplete="username" maxlength="50" required></label>
+    <label>Email<input type="email" name="email" autocomplete="email" maxlength="100" required></label>
+    <label>Password<input type="password" name="password" autocomplete="new-password" minlength="10" required></label>
+    <button class="btn-primary" type="submit">Create account</button>
+  </form>
+  <p class="auth-footer">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
+</div></section>
+{% endblock %}

@@ -1,0 +1,33 @@
+.env
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.DS_Store
+._*
+~$*
+instance/*.db
+instance/*.db-*
+instance/*.sqlite*
+instance/private_uploads/
+static/uploads/*
+!static/uploads/.gitkeep
+all_images/
+classified_data/
+HAM10000_metadata.csv
+*.h5
+*.keras
+*.weights
+*.ckpt
+
+# Legacy reports and charts contain unverified claims; retained locally pending review.
+/Final doc skin diseases (corrected).docx
+/Final doc skin diseases (corrected) updated.docx
+/Final doc skin diseases (corrected) FINAL.docx
+/SKIN DETECT AI ppt (1).pptx
+/Figure_1.png
+/confusion_matrix.png
+/model_training_graphs.png
